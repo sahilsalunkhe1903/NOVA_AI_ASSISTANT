@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA AI Assistant</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #10111b;
+    color: white;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+}
+
+header {
+    height: 65px;
+    background: #171827;
+    border-bottom: 1px solid #303044;
+    display: flex;
+    align-items: center;
+    padding: 0 25px;
+}
+
+header h2 {
+    color: #b58cff;
+}
+
+.chat-area {
+    height: calc(100vh - 150px);
+    max-width: 850px;
+    margin-left: 270px;
+    padding: 25px 20px;
+    overflow-y: auto;
+}
+
+.welcome {
+    text-align: center;
+    margin-top: 100px;
+}
+
+.welcome h1 {
+    color: #b58cff;
+    margin-bottom: 15px;
+}
+
+.message {
+    padding: 16px 20px;
+    margin: 20px 0;
+    border-radius: 15px;
+    line-height: 1.6;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #5145a9;
+    margin-left: auto;
+}
+
+.nova {
+    background: #222337;
+    margin-right: auto;
+}
+
+.input-area {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 15px;
+    background: #10111b;
+}
+
+.input-box {
+    max-width: 850px;
+    margin: auto;
+    display: flex;
+    gap: 10px;
+    background: #222337;
+    border: 1px solid #514078;
+    border-radius: 18px;
+    padding: 10px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: white;
+    padding: 12px;
+    font-size: 16px;
+}
+
+button {
+    background: #8750ed;
+    border: none;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #a66bff;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.note {
+    text-align: center;
+    color: #888;
+    font-size: 11px;
+    margin-top: 8px;
+}
+#sidebar {
+    position: fixed;
+    left: 0;
+    top: 65px;
+    width: 250px;
+    height: calc(100vh - 65px);
+    background: #171827;
+    border-right: 1px solid #303044;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+#sidebar h3 {
+    color: white;
+    margin-bottom: 20px;
+}
+
+#sidebar button {
+    width: 100%;
+    margin-bottom: 20px;
+}
+</style>
+</head>
+
+<body>
+    <div id="sidebar">
+    <h3>Chat History</h3>
+    <button onclick="newChat()">+ New Chat</button>
+    <div id="chatList"></div>
+</div>
+
+<header>
+    <h2>✦ NOVA AI</h2>
+
+    <button onclick="newChat()" style="margin-left:auto;">
+        + New Chat
+    </button>
+</header>
+
+<main class="chat-area" id="chatHistory">
+
+    <div class="welcome" id="welcome">
+        <h1>Hello, I am NOVA ✦</h1>
+        <p>How can I help you today?</p>
+    </div>
+
+</main>
+
+<div class="input-area">
+
+    <div class="input-box">
+
+        <input
+            type="text"
+            id="message"
+            placeholder="Message NOVA..."
+            autocomplete="off"
+        >
+
+        <button type="button" onclick="sendMessage()" id="sendButton">
+            Send
+        </button>
+
+    </div>
+
+    <div class="note">
+        NOVA AI Assistant
+    </div>
+
+</div>
+
+<script>
+    let chats = [];
+let currentChatId = null;
+function renderChatList() {
+    const chatList = document.getElementById("chatList");
+    chatList.innerHTML = "";
+
+    chats.forEach(chat => {
+        const item = document.createElement("button");
+        item.innerText = chat.title;
+        item.onclick = function() {
+            openChat(chat.id);
+        };
+        chatList.appendChild(item);
+    });
+}
+    function saveChat() {
+    const history = document.getElementById("chatHistory");
+
+    if (!history.innerHTML.trim()) return;
+
+    let chat = chats.find(c => c.id === currentChatId);
+
+    if (!chat) {
+        const firstMessage = history.querySelector(".user");
+
+        chat = {
+            id: Date.now().toString(),
+            title: firstMessage ? firstMessage.innerText.substring(0, 30) : "New Chat",
+            content: history.innerHTML
+        };
+
+        chats.push(chat);
+        currentChatId = chat.id;
+    } else {
+        chat.content = history.innerHTML;
+    }
+
+    localStorage.setItem("novaChats", JSON.stringify(chats));
+    renderChatList();
+}
+window.onload = function() {
+    const savedChats = localStorage.getItem("novaChats");
+
+    if (savedChats) {
+        chats = JSON.parse(savedChats);
+    }
+
+    renderChatList();
+};
+async function sendMessage() {
+
+    const input = document.getElementById("message");
+    const history = document.getElementById("chatHistory");
+    const button = document.getElementById("sendButton");
+
+    const message = input.value.trim();
+
+    if (!message) return
+    const welcome = document.getElementById("welcome");
+
+    if (welcome) welcome.remove();
+
+    const userDiv = document.createElement("div");
+    userDiv.className = "message user";
+    userDiv.innerText = message;
+
+    history.appendChild(userDiv);
+    saveChat();
+
+    input.value = "";
+    button.disabled = true;
+
+    const novaDiv = document.createElement("div");
+    novaDiv.className = "message nova";
+    novaDiv.innerText = "✦ NOVA is thinking...";
+
+    history.appendChild(novaDiv);
+
+    history.scrollTop = history.scrollHeight;
+
+    try {
+
+        const result = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        if (!result.ok) {
+            throw new Error("Server error");
+        }
+
+        const data = await result.json();
+
+        novaDiv.innerText = "✦ NOVA\n\n" + data.reply;
+        const speakButton = document.createElement("button");
+
+speakButton.innerText = "🔊 Listen";
+speakButton.style.background = "transparent";
+speakButton.style.border = "none";
+speakButton.style.padding = "10px 0";
+speakButton.style.marginTop = "15px";
+speakButton.style.color = "#b58cff";
+speakButton.style.cursor = "pointer";
+
+speakButton.onclick = function() {
+    const speech = new SpeechSynthesisUtterance(data.reply);
+    speech.lang = "en-IN";
+    window.speechSynthesis.speak(speech);
+};
+
+novaDiv.appendChild(speakButton);
+saveChat();
+
+    } catch (error) {
+
+        novaDiv.innerText =
+            "✦ NOVA: Sorry, something went wrong.";
+
+    }
+
+    button.disabled = false;
+    input.focus();
+
+    history.scrollTop = history.scrollHeight;
+}
+
+document.getElementById("message").addEventListener(
+    "keydown",
+    function(event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    }
+); 
+function newChat() {
+    document.getElementById("chatHistory").innerHTML = "";
+
+    currentChatId = null;
+
+    const welcome = document.getElementById("welcome");
+
+    if (welcome) {
+        document.getElementById("chatHistory").appendChild(welcome);
+    }
+}
+function openChat(id) {
+    const chat = chats.find(c => c.id === id);
+
+    if (chat) {
+        currentChatId = id;
+        document.getElementById("chatHistory").innerHTML = chat.content;
+    }
+}
+</script>
+
+</body>
+</html>
